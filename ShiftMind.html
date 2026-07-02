@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShiftMind — Zero-Lag Housekeeping Intelligence</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --teal: #00B4A6;
+    --teal-light: #E1F5EE;
+    --teal-dark: #085041;
+    --coral: #F4845F;
+    --coral-light: #FAECE7;
+    --gold: #F5C842;
+    --gold-light: #FAEEDA;
+    --navy: #1A2B3C;
+    --red: #E24B4A;
+    --red-light: #FCEBEB;
+    --green: #1D9E75;
+    --green-light: #E1F5EE;
+    --amber: #BA7517;
+    --bg: #F5F7FA;
+    --card: #FFFFFF;
+    --border: #E2EAF0;
+    --text: #1A2B3C;
+    --text2: #64748B;
+    --text3: #A0B4CC;
+  }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* HEADER */
+  .header {
+    background: var(--navy);
+    padding: 0 28px;
+    height: 58px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo { font-size: 20px; font-weight: 700; color: #fff; letter-spacing: -0.5px; }
+  .logo span { color: var(--teal); }
+  .header-right { display: flex; align-items: center; gap: 20px; }
+  .live-badge { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--teal); background: rgba(0,180,166,0.12); padding: 4px 12px; border-radius: 20px; border: 1px solid rgba(0,180,166,0.3); }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.25} }
+  .header-time { font-size: 12px; color: var(--text3); }
+
+  /* METRICS ROW */
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; padding: 20px 28px; background: var(--navy); border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .metric { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 14px 16px; }
+  .metric-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .metric-value { font-size: 28px; font-weight: 700; color: #fff; line-height: 1; }
+  .metric-value.teal { color: var(--teal); }
+  .metric-value.coral { color: var(--coral); }
+  .metric-value.gold { color: var(--gold); }
+  .metric-sub { font-size: 11px; color: var(--text3); margin-top: 4px; }
+
+  /* MAIN LAYOUT */
+  .body-wrap { display: grid; grid-template-columns: 1fr 320px; min-height: calc(100vh - 160px); }
+
+  /* LEFT PANEL */
+  .left-panel { padding: 24px 28px; }
+  .section-title { font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; }
+  .action-bar { display: flex; gap: 10px; margin-bottom: 20px; }
+  .btn { padding: 9px 18px; border-radius: 8px; border: none; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 6px; }
+  .btn-teal { background: var(--teal); color: #fff; }
+  .btn-teal:hover { background: #009B8F; }
+  .btn-coral { background: var(--coral); color: #fff; }
+  .btn-coral:hover { background: #E06A45; }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text2); }
+  .btn-outline:hover { background: #fff; }
+
+  /* ROOM ROWS */
+  .room-table { width: 100%; border-collapse: collapse; }
+  .room-table thead th { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; padding: 0 12px 10px; text-align: left; font-weight: 600; border-bottom: 1px solid var(--border); }
+  .room-row { transition: all 0.35s ease; }
+  .room-row td { padding: 11px 12px; font-size: 13px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .room-row:hover td { background: #F8FAFC; }
+  .room-row.assigned td { background: var(--teal-light); }
+  .room-row.maintenance td { background: var(--coral-light); }
+  .room-row.done td { opacity: 0.5; }
+  .room-id { font-weight: 600; color: var(--text); }
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; }
+  .badge-pending { background: var(--gold-light); color: #7A5200; }
+  .badge-assigned { background: var(--teal-light); color: var(--teal-dark); }
+  .badge-done { background: var(--bg); color: var(--text2); }
+  .badge-maintenance { background: var(--coral-light); color: #7A2800; }
+  .floor-chip { font-size: 11px; color: var(--text2); background: var(--bg); border: 1px solid var(--border); padding: 2px 8px; border-radius: 6px; }
+
+  /* RIGHT PANEL */
+  .right-panel { background: var(--card); border-left: 1px solid var(--border); padding: 24px 20px; display: flex; flex-direction: column; gap: 20px; }
+  .staff-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: var(--bg); }
+  .staff-name { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; }
+  .staff-meta { font-size: 11px; color: var(--text2); display: flex; gap: 12px; margin-bottom: 8px; }
+  .workload-track { height: 5px; background: var(--border); border-radius: 3px; }
+  .workload-fill { height: 5px; border-radius: 3px; background: var(--teal); transition: width 0.5s ease; }
+
+  /* DIGEST */
+  .digest { background: var(--navy); border-radius: 12px; padding: 16px; }
+  .digest-title { font-size: 11px; font-weight: 600; color: var(--teal); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 12px; }
+  .digest-item { font-size: 12px; color: #8AAABB; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.06); line-height: 1.5; display: flex; align-items: flex-start; gap: 8px; }
+  .digest-item:last-child { border-bottom: none; }
+  .digest-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--teal); margin-top: 6px; flex-shrink: 0; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 12px 24px; border-radius: 10px; font-size: 13px; font-weight: 500; display: none; z-index: 999; border: 1px solid rgba(0,180,166,0.3); box-shadow: 0 8px 32px rgba(0,0,0,0.2); max-width: 480px; text-align: center; }
+  .toast.show { display: block; animation: slideup 0.3s ease; }
+  @keyframes slideup { from{opacity:0;transform:translateX(-50%) translateY(10px)} to{opacity:1;transform:translateX(-50%) translateY(0)} }
+
+  .tag { font-size: 11px; color: var(--text2); }
+  .checkout-anim { animation: flash 0.6s ease 2; }
+  @keyframes flash { 0%,100%{background:inherit} 50%{background:rgba(245,200,66,0.15)} }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo"><span>Shift</span>Mind</div>
+  <div class="header-right">
+    <div class="live-badge"><div class="live-dot"></div>Live Operations</div>
+    <div class="header-time" id="clock"></div>
+  </div>
+</div>
+
+<div class="metrics">
+  <div class="metric">
+    <div class="metric-label">Rooms pending</div>
+    <div class="metric-value coral" id="cnt-pending">5</div>
+    <div class="metric-sub">Awaiting dispatch</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Assigned</div>
+    <div class="metric-value teal" id="cnt-assigned">2</div>
+    <div class="metric-sub">In progress</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Completed</div>
+    <div class="metric-value" id="cnt-done">1</div>
+    <div class="metric-sub">Ready for guest</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Avg dispatch time</div>
+    <div class="metric-value teal">8 sec</div>
+    <div class="metric-sub">Was 45 min manual</div>
+  </div>
+</div>
+
+<div class="body-wrap">
+  <div class="left-panel">
+    <div class="action-bar">
+      <button class="btn btn-teal" onclick="triggerCheckout()">&#9654; Simulate checkout</button>
+      <button class="btn btn-coral" id="btn-maint" onclick="triggerMaintenance()" disabled>&#9888; Report maintenance issue</button>
+      <button class="btn btn-outline" onclick="resetAll()">&#8635; Reset demo</button>
+    </div>
+    <div class="section-title">
+      <span>Room queue</span>
+      <span class="tag" id="queue-count">8 rooms total</span>
+    </div>
+    <table class="room-table">
+      <thead>
+        <tr>
+          <th>Room</th>
+          <th>Floor</th>
+          <th>Type</th>
+          <th>Assigned to</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="room-list"></tbody>
+    </table>
+  </div>
+
+  <div class="right-panel">
+    <div>
+      <div class="section-title">Available staff</div>
+      <div id="staff-list"></div>
+    </div>
+    <div class="digest">
+      <div class="digest-title">GM morning digest</div>
+      <div class="digest-item"><div class="digest-dot"></div>Floor 2 overran by 18 min last Sunday — check staffing</div>
+      <div class="digest-item"><div class="digest-dot"></div>Priya + Sunita fastest suite pair: 34 min avg turnaround</div>
+      <div class="digest-item"><div class="digest-dot"></div>Rooms 205–210: 3 AC complaints this week — maintenance due</div>
+      <div class="digest-item"><div class="digest-dot"></div>Early check-in acceptance up 28% since last Monday</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const rooms = [
+  { id:'201', floor:2, type:'Standard', staff:'', status:'pending' },
+  { id:'205', floor:2, type:'Suite',    staff:'', status:'pending' },
+  { id:'212', floor:2, type:'Standard', staff:'', status:'pending' },
+  { id:'308', floor:3, type:'Deluxe',   staff:'', status:'pending' },
+  { id:'315', floor:3, type:'Standard', staff:'', status:'pending' },
+  { id:'217', floor:2, type:'Standard', staff:'Ravi K.', status:'assigned' },
+  { id:'303', floor:3, type:'Deluxe',   staff:'Meena T.', status:'assigned' },
+  { id:'119', floor:1, type:'Standard', staff:'Divya P.', status:'done' },
+];
+const staff = [
+  { name:'Priya S.', floor:2, queue:1, skill:'Suite', max:4 },
+  { name:'Arun D.', floor:3, queue:2, skill:'Standard', max:4 },
+  { name:'Sunita R.', floor:2, queue:0, skill:'Suite', max:4 },
+  { name:'Karan M.', floor:3, queue:1, skill:'Deluxe', max:4 },
+];
+let checkoutIdx = 0, assignedRoom = null;
+
+function score(s, r) {
+  let sc = s.floor === r.floor ? 50 : Math.max(0, 50 - Math.abs(s.floor - r.floor) * 15);
+  sc += Math.max(0, 30 - s.queue * 10);
+  sc += s.skill === r.type ? 20 : 0;
+  return sc;
+}
+function bestStaff(r) {
+  return staff.filter(s => s.queue < s.max).sort((a, b) => score(b, r) - score(a, r))[0];
+}
+function showToast(msg, dur) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.className = 'toast', dur || 3000);
+}
+function triggerCheckout() {
+  const pending = rooms.filter(r => r.status === 'pending');
+  if (!pending.length) { showToast('No more pending rooms to assign.'); return; }
+  const room = pending[checkoutIdx % pending.length]; checkoutIdx++;
+  showToast('Guest checked out of Room ' + room.id + ' — AI scoring staff now...');
+  setTimeout(() => {
+    const s = bestStaff(room);
+    if (!s) { showToast('No available staff right now.'); return; }
+    room.status = 'assigned'; room.staff = s.name; s.queue++;
+    assignedRoom = room;
+    document.getElementById('btn-maint').disabled = false;
+    showToast('Room ' + room.id + ' dispatched to ' + s.name + ' in 8 seconds. No supervisor needed.', 3500);
+    updateCounts(); render();
+  }, 900);
+}
+function triggerMaintenance() {
+  if (!assignedRoom) return;
+  const room = assignedRoom;
+  const prev = staff.find(s => s.name === room.staff);
+  if (prev) prev.queue = Math.max(0, prev.queue - 1);
+  room.status = 'maintenance';
+  showToast('Maintenance ticket raised for Room ' + room.id + '. Queue rebalancing automatically...', 3500);
+  setTimeout(() => {
+    const next = rooms.find(r => r.status === 'pending');
+    if (next && prev) { next.status = 'assigned'; next.staff = prev.name; prev.queue++; showToast(prev.name + ' reassigned to Room ' + next.id + ' automatically. Zero supervisor call.', 3500); }
+    document.getElementById('btn-maint').disabled = true; assignedRoom = null;
+    updateCounts(); render();
+  }, 1400);
+}
+function resetAll() {
+  rooms.forEach(r => { if (['pending','assigned','maintenance'].includes(r.status)) { r.status = 'pending'; r.staff = ''; } });
+  rooms[5].status = 'assigned'; rooms[5].staff = 'Ravi K.';
+  rooms[6].status = 'assigned'; rooms[6].staff = 'Meena T.';
+  rooms[7].status = 'done'; rooms[7].staff = 'Divya P.';
+  staff.forEach((s, i) => s.queue = [1,2,0,1][i]);
+  checkoutIdx = 0; assignedRoom = null;
+  document.getElementById('btn-maint').disabled = true;
+  updateCounts(); render();
+  showToast('Demo reset. Ready to present again.');
+}
+function updateCounts() {
+  document.getElementById('cnt-pending').textContent = rooms.filter(r => r.status === 'pending').length;
+  document.getElementById('cnt-assigned').textContent = rooms.filter(r => r.status === 'assigned').length;
+  document.getElementById('cnt-done').textContent = rooms.filter(r => r.status === 'done').length;
+}
+function render() {
+  const statusOrder = { pending:0, assigned:1, maintenance:2, done:3 };
+  const sorted = [...rooms].sort((a,b) => statusOrder[a.status] - statusOrder[b.status]);
+  document.getElementById('room-list').innerHTML = sorted.map(r => {
+    const badge = { pending:'<span class="badge badge-pending">Pending</span>', assigned:'<span class="badge badge-assigned">Assigned</span>', done:'<span class="badge badge-done">Done</span>', maintenance:'<span class="badge badge-maintenance">Maintenance</span>' }[r.status];
+    const staffCell = r.staff ? r.staff : '<span style="color:var(--text3)">Unassigned</span>';
+    return `<tr class="room-row ${r.status}"><td class="room-id">Room ${r.id}</td><td><span class="floor-chip">Floor ${r.floor}</span></td><td>${r.type}</td><td>${staffCell}</td><td>${badge}</td></tr>`;
+  }).join('');
+  document.getElementById('staff-list').innerHTML = staff.map(s => {
+    const pct = Math.round((s.queue / s.max) * 100);
+    return `<div class="staff-card"><div class="staff-name">${s.name}<span style="font-size:11px;color:var(--text2);font-weight:400">${s.queue}/${s.max} rooms</span></div><div class="staff-meta"><span>Floor ${s.floor}</span><span>${s.skill}</span></div><div class="workload-track"><div class="workload-fill" style="width:${pct}%"></div></div></div>`;
+  }).join('');
+}
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+}
+setInterval(updateClock, 1000); updateClock(); render();
+</script>
+</body>
+</html>
